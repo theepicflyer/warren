@@ -9,7 +9,7 @@ var C = {
   squirrel: '#c8693a', squirrelDark: '#9a4722', squirrelLight: '#f8e3c9', tailLight: '#eb9c64',
   molerat: '#f3b2a6', moleratDark: '#d4837a', moleratLight: '#fbd6cd', tooth: '#fbf3df',
   beaver: '#8b5a3c', beaverDark: '#664028', beaverBelly: '#a2704c', muzzleB: '#dcbb95', beaverTail: '#4f3a32', beaverScale: '#6d5448', orange: '#f29a3a', hands: '#4a3226',
-  soil: '#9a6a45', soilDeep: '#4a3024', acorn: '#d99a4e', acornCap: '#7a4e2d', seed: '#3b3240', twig: '#8a5a3b', leaf: '#34c08f', chip: '#e7c49a'
+  soil: '#9a6a45', soilDeep: '#4a3024', acorn: '#d99a4e', acornCap: '#7a4e2d', seed: '#3b3240', twig: '#8a5a3b', leaf: '#49cd9e', chip: '#e7c49a'
 };
 function st(w) { return ' stroke="' + INK + '" stroke-width="' + (w || W) + '" stroke-linecap="round" stroke-linejoin="round"'; }
 function line(d, w, color, op) { return '<path d="' + d + '" fill="none" stroke="' + (color || INK) + '" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round"' + (op ? ' opacity="' + op + '"' : '') + '/>'; }
