@@ -66,6 +66,17 @@
 .bh-card__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--border-hair) solid var(--line); font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
 .bh-card__tray { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: 10px var(--space-4); background: var(--surface-tray); border-top: var(--border-hair) solid var(--line); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .bh-card__total { font: 600 16px/22px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+/* A card of cards: things that each need a card of their own (a week's days, a set of funds) sit as white inner cards in a sunk card,
+   outlined like a sticker so it stands off the page. */
+.bh-card--group { padding: 0 var(--space-3) var(--space-3); border: var(--border-sticker) solid var(--outline); background: var(--surface-sunk); box-shadow: var(--shadow-sticker); }
+.bh-card--group > .bh-card__head { margin: 0; padding: var(--space-3) var(--space-1); }
+.bh-card--group > .bh-card__foot { margin: 0; padding: var(--space-3) var(--space-1) 0; border-top: 0; }
+.bh-card__items { display: grid; gap: var(--space-2); }
+.bh-card--inner { min-width: 0; padding: var(--space-3); border-radius: var(--radius-md); box-shadow: 0 1px 2px rgb(43 34 64 / .08); }
+/* Flows: money out and in over a period (a week's footer), as signed amounts and no words. The sign says which; the colour backs it up. */
+.bh-flows { display: flex; gap: var(--space-3); font: 600 15px/20px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bh-flows__out { color: var(--tomato-text); }
+.bh-flows__in { color: var(--mint-text); }
 
 /* ListRow */
 .bh-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; }
@@ -119,6 +130,23 @@
 /* Facts in a Habitat header, under the title. A tinted pill would vanish into the sky, so they sit on surface. */
 .bh-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-2); }
 .bh-facts .bh-tag { background: var(--surface); }
+/* Fact: an amount as a short fact (a top-up, a budget, a month's spend, a share of a target). The amount, a size up in the display
+   face, sits on a soft hand-drawn pebble: mint-soft for money in, tomato-soft for money out, sunny-soft otherwise. Its words sit
+   beside it, small and muted. Neighbouring pebbles lean opposite ways so they look drawn, not stamped. In a Habitat header the
+   pebble is surface, like the Tags there. */
+.bh-fact { display: inline-flex; align-items: baseline; gap: 5px; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); white-space: nowrap; }
+.bh-fact > .bh-icon { align-self: center; flex: none; width: 14px; height: 14px; }
+.bh-fact__amount { position: relative; isolation: isolate; padding: 0 7px; font: 600 18px/24px var(--font-display); letter-spacing: .01em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.bh-fact__amount::before { content: ""; position: absolute; inset: -1px 0; z-index: -1; pointer-events: none; rotate: -2deg; background: var(--sunny-soft);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 34' preserveAspectRatio='none'%3E%3Cpath d='M9 4 C32 0 70 1 91 5 C99 9 99.5 24 94 30 C71 34.5 31 33.5 8 30 C1 26 0.5 9 9 4 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 34' preserveAspectRatio='none'%3E%3Cpath d='M9 4 C32 0 70 1 91 5 C99 9 99.5 24 94 30 C71 34.5 31 33.5 8 30 C1 26 0.5 9 9 4 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.bh-fact + .bh-fact .bh-fact__amount::before { rotate: 1.5deg; }
+.bh-fact--in .bh-fact__amount { color: var(--mint-text); }
+.bh-fact--in .bh-fact__amount::before { background: var(--mint-soft); }
+.bh-fact--out .bh-fact__amount { color: var(--tomato-text); }
+.bh-fact--out .bh-fact__amount::before { background: var(--tomato-soft); }
+.bh-fact--lg .bh-fact__amount { padding: 2px 10px; font-size: 22px; line-height: 28px; }
+.bh-facts .bh-fact__amount::before { background: var(--surface); }
+.bh-tags:has(.bh-fact), .bh-facts:has(.bh-fact), .bh-stash__tags:has(.bh-fact) { column-gap: var(--space-3); align-items: baseline; }
 
 /* BottomNav: a floating pill with a sticker FAB in the middle */
 .bh-nav { display: flex; align-items: center; justify-content: space-around; gap: var(--space-1); padding: 6px var(--space-2); border-radius: var(--radius-pill); background: var(--surface); border: var(--border-sticker) solid var(--outline); box-shadow: var(--shadow-lift); }

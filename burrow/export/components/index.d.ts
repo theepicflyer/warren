@@ -32,11 +32,12 @@ export interface RingProps { value: number; max: number; variant?: 'sunflower' |
 /** One scale for every meter: 0 to headroom × max (default 1.25), target tick at 80%. Over target, the part past the tick is striped in the same colour. tag: a flag after the label ("6 g over"); icon: a symbol before the label. */
 export interface MeterProps { label: string; value: number; max: number; valueText?: string; color?: string; cap?: TraceName; tag?: ReactNode; tagTone?: TagTone; icon?: ReactNode; headroom?: number; className?: string; }
 /** A sinking fund as a buried acorn stash; 15 acorns = full. */
-/** tags: Tags under the balance (the monthly top-up, the target). targetText is kept for older callers and renders as a plain Tag. */
+/** tags: Facts and Tags under the balance (the monthly top-up and the target as Facts, "Full" as a Tag). targetText is kept for older callers and renders as a plain Tag. */
 export interface StashProps { name: ReactNode; value: number; max: number; valueText: ReactNode; tags?: ReactNode; targetText?: ReactNode; className?: string; }
 /** sub: one line explaining the card, under its title. footer and total: the ruled closing line (a label or hint on the left, a total on the right). */
 /** media: a 40px thumbnail before the title, e.g. the meal's photo. tray: the tinted strip along the card's bottom edge for its actions (Add, Save meal). */
-export interface CardProps { media?: ReactNode; title?: ReactNode; sub?: ReactNode; action?: ReactNode; footer?: ReactNode; total?: ReactNode; tray?: ReactNode; tint?: boolean; nibbled?: boolean; children?: ReactNode; className?: string; }
+/** variant: `group` is a card of cards (sunk, outlined; its children sit in `bh-card__items`), `inner` one of the white cards inside it. */
+export interface CardProps { variant?: 'group' | 'inner'; media?: ReactNode; title?: ReactNode; sub?: ReactNode; action?: ReactNode; footer?: ReactNode; total?: ReactNode; tray?: ReactNode; tint?: boolean; nibbled?: boolean; children?: ReactNode; className?: string; }
 /** Tile, then title over subtitle (the category or meal) and tags, then amount over date (or over detail, the amount's unit). */
 /** macros: makes a food row. Line 1 is the title alone; line 2 is the subtitle (portion), then protein, carbs, fat and kcal. Neither line wraps. photo: an image URL for the 36px tile. */
 /** kcal: a food row's energy, the rightmost number. removed: struck through, for a ChangeCard's deleted entries. total: the ruled totals line under a meal's rows (title defaults to "Total"). */
@@ -50,6 +51,10 @@ export interface ChangeCardProps { title?: ReactNode; tags?: (string | ReactNode
 export interface MacrosProps { protein?: number | string | null; carbs?: number | string | null; fat?: number | string | null; kcal?: number | string | null; className?: string; }
 /** A short fact in a slot: a small recess sunk into the surface. */
 export interface TagProps { tone?: TagTone; icon?: IconName; size?: 'lg'; children: ReactNode; className?: string; }
+/** An amount as a short fact: `value` on a pebble, `before` and `after` its words ("Target", "a month"). tone: in (money in), out (money out), none (not money moving). */
+export interface FactProps { value: ReactNode; tone?: 'in' | 'out'; icon?: IconName; before?: ReactNode; after?: ReactNode; size?: 'lg'; className?: string; }
+/** Money out and in over a period, signed ("−S$ 687.56", "+S$ 37.90"); either may be left out. */
+export interface FlowsProps { out?: ReactNode; in?: ReactNode; className?: string; }
 /** A date with the calendar icon. Pass a Date (formatted "Wed 22 Oct") or the text. */
 export interface WhenProps { date?: Date | ReactNode; children?: ReactNode; className?: string; }
 export interface SegmentedOption { value?: string; label: ReactNode; icon?: IconName; }
@@ -87,6 +92,8 @@ export declare function Macros(p: MacrosProps): JSX.Element;
 export declare function Nutrient(p: NutrientProps): JSX.Element;
 export declare function ChangeCard(p: ChangeCardProps): JSX.Element;
 export declare function Tag(p: TagProps): JSX.Element;
+export declare function Fact(p: FactProps): JSX.Element;
+export declare function Flows(p: FlowsProps): JSX.Element;
 export declare function When(p: WhenProps): JSX.Element;
 export declare function BottomNav(p: BottomNavProps): JSX.Element;
 export declare function Button(p: ButtonProps): JSX.Element;
