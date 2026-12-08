@@ -9,7 +9,7 @@ Burrow is the shared look for the household's apps: **makan** (food and macros) 
 5. **Only natural things.** Illustrations show animals, plants, soil, water and what animals make from them. No machines, tools or man-made props (no wheels, jars, signs).
 6. **Stickers, not glass.** Animals and art have a thick ink outline and a thin cream rim; controls have a 2px `outline` and a hard `shadow-sticker`. No gradients, blur or glow.
 7. **Kind, never preachy.** Going over a target is information, not a failure.
-8. **Every fact has a place.** Each kind of information has one place and one look, the same in both apps: the category in the tile and under the title, values on the right, the date under the value, short facts in slots. Nothing sits on a screen as a loose line of grey text.
+8. **Every fact has a place.** Each kind of information has one place and one look, the same in both apps: the category in the tile and under the title, values on the right, the date under the value, amounts on pebbles, short words in slots. Nothing sits on a screen as a loose line of grey text.
 
 ## The cast
 
@@ -32,6 +32,7 @@ The animals are drawn with real anatomy (heads, limbs, feet, two-tone fur, whisk
 - **Habitat headers.** Top-level screens open with their animal's home: makan Today = `meadow` (Bao, sunflowers, berries), money Home and Budgets = `oak` (Kacang, branch, acorns, a mushroom), History and Search = `burrow` (Gali, soil, roots, footprints), Settings = `river` (Kayu, reeds, a log dam, a lily pad).
 - **Peek.** An animal sits behind the top edge of a card or the BottomNav with its paws over the edge, or leans around a card's right edge (`edge="side"`). One Peek per screen, on the card that matters most now.
 - **Hero numbers.** makan's day is a sunflower: a petal opens for each share of the target eaten, and the seed head shows what's left (Ring `variant="sunflower"`). money's month is an oak wreath: a leaf turns green for each share spent, with acorns at its base (Ring `variant="wreath"`).
+- **Category rings.** A ring for one category in a grid or list fills clockwise from the top, and a full trace is the goal. Each app gives these rings its own outline, drawn by the app: money's budgets are an eight-petal flower filled in `mint`, where spending past the budget laps round again in `tomato` on top; its funds are a plain circle in `sky` that fills toward the target and stops. Budgets and funds never share a shape.
 - **Meters.** Macro meters end in a sunflower (`cap="sunflower"`); budget meters end in an acorn (`cap="acorn"`). Every meter shares one scale with the target tick at 80%, so over-target meters look like the others (Meter).
 - **Sinking funds** are Kacang's buried stashes, acorns piled to the share of the target (Stash).
 - **Logged meals** get a bite out of the card corner and a few crumbs (Card `nibbled`).
@@ -56,21 +57,24 @@ A glance should tell you what something is before you read it, so each kind of f
 | A card's actions (Add, Save meal) | the tinted tray along its bottom edge | Card `tray` |
 | What an assistant's reply changed | a card under the reply, one food row per change | ChangeCard |
 | A value's unit or comparison | under the value instead of a date: "a month", "saved", "of S$ 350" | ListRow `detail` |
-| A per-month amount, a target, a status, a flag | a slot (a small recess in the surface) | Tag |
+| An amount as a short fact: a per-month amount, a top-up, a month's spend, a target | the amount on a pebble, its words small beside it | Fact |
+| A kind, a status, a flag, a count | a slot (a small recess in the surface) | Tag |
 | The screen's one number | the Habitat title ("S$ 690 left") | Habitat |
-| Other header facts | a row of Tags under the title | `bh-facts` |
+| Other header facts | a row under the title: Facts for amounts, Tags for words | `bh-facts` |
 | How the period is going | one large Tag under the Ring | Tag `size="lg"` |
 | What a card is for | one line under its title | Card `sub` |
 | A card's total, closing advice or action | its ruled footer | Card `footer`, `total` |
+| Money out and in over a period (a week) | the footer, as signed amounts with no words | Card `total` with Flows |
+| Things that each need a card (a week's days, a set of funds) | white inner cards in one sunk, outlined card | Card `variant="group"`, `variant="inner"` |
 | A day in history | a Tunnel chamber (day and month), its total on the right | Tunnel `aside` |
 | One of two to four fixed options | a segmented switch | Segmented |
 | Filters, or a pick from a long list | chips | Chip |
 
 - **Dates** have one format, "Wed 22 Oct", with the year added when it is not this year; "Today" and "Yesterday" may replace it, and a time follows when it matters ("Today 12:40"). A date always carries the `calendar` icon (When) or sits in a Tunnel chamber with its month. Never show a bare day number.
-- **Never join facts with a dot.** "Mon 9 Nov · Gym", "Lunch · 719 kcal" and "S$ 125 saved · +S$ 150 a month" each become separate places: a date under the value, a total in the footer, a Tag.
-- **Per-month amounts are always Tags**: a fund's top-up "+S$ 110 a month" is an `in` Tag; a budget's "S$ 700 a month" is a `plain` Tag in a header, or the row value with "a month" as its `detail`.
+- **Never join facts with a dot.** "Mon 9 Nov · Gym", "Lunch · 719 kcal" and "S$ 125 saved · +S$ 150 a month" each become separate places: a date under the value, a total in the footer, a Fact.
+- **Amounts are Facts, never Tags.** A fund's top-up "+S$ 110 a month" is an `in` Fact, a month's spend "−S$ 118.86 in Oct" an `out` Fact, and a budget's "S$ 700 a month" or a target's "36% of S$ 3,600" a Fact with no tone; or the row's value with "a month" as its `detail`. The amount carries the sign and the colour, a size up from its words. Tags hold words alone: "Paused", "Sinking fund", "Over in 6 of 7 months".
 - **Values always carry their unit**: "380 kcal", "S$ 5.50", "6 of 7 months". Never a bare number beside a word. Where a row has no room, a symbol that names the unit may stand in for it (makan's nutrient symbols right before a row's macros and calories).
-- **Tags are for reading, Chips and Segmented options for tapping.** Don't make a Tag clickable.
+- **Tags and Facts are for reading, Chips and Segmented options for tapping.** Don't make a Tag or a Fact clickable.
 
 ## Wayfinding: trails
 
@@ -97,7 +101,7 @@ The three Dashboard examples (makan Today, money Home, History) show these rules
 - One light joke at most, never in errors, numbers or warnings. Errors say what happened and what to do: "Couldn't save. Check your connection and try again."
 - Money: `S$ 5.50` with a space; money out has a minus sign, money in a plus. Food: `607 kcal`, `62 g`.
 - Dates: `Wed 22 Oct` everywhere, `Wed 22 Oct 2025` outside this year. Per-month amounts: `+S$ 110 a month`.
-- Short facts are a few words in a Tag ("Paused", "Target S$ 4,500"), not a sentence. A sentence that explains a card goes under its title; one that closes it goes in its footer.
+- Short facts are a few words, not a sentence: words in a Tag ("Paused"), an amount in a Fact ("Target S$ 4,500"). A sentence that explains a card goes under its title; one that closes it goes in its footer.
 - No emoji in UI text. The animals carry emotion.
 
 ## Colour
@@ -108,8 +112,9 @@ The three Dashboard examples (makan Today, money Home, History) show these rules
 - Habitat skies: `sunny-soft` (meadow), `mint-soft` (oak), `surface-sunk` (burrow), `sky-soft` (river). Ground: `grass`, `soil`, `soil-deep`, `water`, `bark`. These are decorative; text never sits on `grass`, `soil` or `water`.
 - Text on the sunflower's seed head and in tunnel chambers is fixed cream #fff4e2 on fixed browns, the same in both themes.
 - Text and icons on any bright fill (`accent`, `tomato`, `mint`, `sunny`, `sky`) use `on-accent`, never white.
-- Meaning colours always come with a word or sign: `tomato-text` + "over", `mint-text` + "+". Money out stays `ink`.
+- Meaning colours always come with a word or sign: `tomato-text` + "over" or "−", `mint-text` + "+". Money out stays `ink` as a row's value; as a Fact or in Flows it is `tomato-text` with its minus sign.
 - Tag fills (in a sunk slot, `shadow-slot`): `surface-sunk` with `ink` (plain), `mint-soft` with `mint-text` (money in, top-ups), `tomato-soft` with `ink` (over; `tomato-text` there is under 4.5:1 in light), `sunny-soft` with `ink` (a heads-up). In a Habitat header every Tag sits on `surface`.
+- Fact pebbles: `mint-soft` under `mint-text` (money in), `tomato-soft` under `tomato-text` (money out), `sunny-soft` under `ink` (amounts that aren't money moving). In a Habitat header the pebble is `surface`.
 - Macros: `protein` (sky), `carbs` (sunny), `fat` (mint), always labelled. `energy` (tomato) colours the flame. Their soft fills (`protein-soft`, `carbs-soft`, `fat-soft`) stripe a Meter past its target. Always in the order protein, carbs, fat, then energy.
 - Links and the focus ring: `sky-text`, a solid 3px outline with 2px offset.
 - Animals and traces keep their own fixed colours (`fur-hamster`, `fur-squirrel`, `skin-molerat`, `fur-beaver`) in both themes.
@@ -121,9 +126,9 @@ The three Dashboard examples (makan Today, money Home, History) show these rules
 
 ## Shape, space and depth
 
-- Corners: `radius-lg` for cards, sheets and habitat headers, `radius-sm` for inputs and tiles, `radius-slot` for Tags, `radius-pill` for buttons, chips, meters and the nav.
+- Corners: `radius-lg` for cards, sheets and habitat headers, `radius-sm` for inputs and tiles, `radius-slot` for Tags, `radius-md` for inner cards, `radius-pill` for buttons, chips, meters and the nav.
 - Spacing: `space-4` page gutter and card padding; between stacked cards use a TrailGap (40–56px) where a trail runs, otherwise `space-3`.
-- Depth: `shadow-lift` for things that float, `shadow-sticker` for things you press.
+- Depth: `shadow-lift` for things that float, `shadow-sticker` for things you press. A card of cards (Card `group`) is sunk and outlined like a sticker, with `shadow-sticker`, so it stands off the page; its inner cards sit almost flat on it.
 - Outlines: `border-sticker` (2px) in `outline` on controls; art uses a 2.8px outer ink outline with a cream rim and 1–2px inner lines.
 
 ## Motion
@@ -144,7 +149,7 @@ The three Dashboard examples (makan Today, money Home, History) show these rules
 
 - Phone first: single column, `space-4` gutters, a floating BottomNav with the main "add" action as the centre FAB and the host animal peeking over it.
 - Home screen order: Habitat header, the Ring with its status Tag, then cards joined by one trail, ending at the next action.
-- Inside a card: title (and its `sub`), rows, then the ruled footer. Lists of entries use ListRow everywhere, so the same facts sit in the same places on every screen.
+- Inside a card: title (and its `sub`), rows, then the ruled footer. When each item needs a card of its own (a week's days, a set of funds), they are inner cards in a group card, one level deep. Lists of entries use ListRow everywhere, so the same facts sit in the same places on every screen.
 
 ## Using it in each app
 

@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"Burrow","components":[{"name":"Mascot"},{"name":"Habitat"},{"name":"Trace"},{"name":"Peek"},{"name":"Trail"},{"name":"TrailGap"},{"name":"TrailSteps"},{"name":"Tunnel"},{"name":"Breadcrumbs"},{"name":"Divider"},{"name":"Ring"},{"name":"Meter"},{"name":"Stash"},{"name":"Card"},{"name":"ListRow"},{"name":"Macros"},{"name":"Nutrient"},{"name":"ChangeCard"},{"name":"Tag"},{"name":"When"},{"name":"BottomNav"},{"name":"Button"},{"name":"Chip"},{"name":"Segmented"},{"name":"Field"},{"name":"Loader"},{"name":"EmptyState"},{"name":"Toast"},{"name":"Backdrop"},{"name":"Icon"},{"name":"World"}]} */
+/* @ds-bundle: {"format":4,"namespace":"Burrow","components":[{"name":"Mascot"},{"name":"Habitat"},{"name":"Trace"},{"name":"Peek"},{"name":"Trail"},{"name":"TrailGap"},{"name":"TrailSteps"},{"name":"Tunnel"},{"name":"Breadcrumbs"},{"name":"Divider"},{"name":"Ring"},{"name":"Meter"},{"name":"Stash"},{"name":"Card"},{"name":"ListRow"},{"name":"Macros"},{"name":"Nutrient"},{"name":"ChangeCard"},{"name":"Tag"},{"name":"Fact"},{"name":"Flows"},{"name":"When"},{"name":"BottomNav"},{"name":"Button"},{"name":"Chip"},{"name":"Segmented"},{"name":"Field"},{"name":"Loader"},{"name":"EmptyState"},{"name":"Toast"},{"name":"Backdrop"},{"name":"Icon"},{"name":"World"}]} */
 (function () {
   var React = window.React, h = React.createElement;
   /* ---------- the cast: one SVG string generator per animal, also used to export the asset SVGs ---------- */
@@ -8,7 +8,7 @@
     squirrel: '#c8693a', squirrelDark: '#9a4722', squirrelLight: '#f8e3c9', tailLight: '#eb9c64',
     molerat: '#f3b2a6', moleratDark: '#d4837a', moleratLight: '#fbd6cd', tooth: '#fbf3df',
     beaver: '#8b5a3c', beaverDark: '#664028', beaverBelly: '#a2704c', muzzleB: '#dcbb95', beaverTail: '#4f3a32', beaverScale: '#6d5448', orange: '#f29a3a', hands: '#4a3226',
-    soil: '#9a6a45', soilDeep: '#4a3024', acorn: '#d99a4e', acornCap: '#7a4e2d', seed: '#3b3240', twig: '#8a5a3b', leaf: '#34c08f', chip: '#e7c49a'
+    soil: '#9a6a45', soilDeep: '#4a3024', acorn: '#d99a4e', acornCap: '#7a4e2d', seed: '#3b3240', twig: '#8a5a3b', leaf: '#49cd9e', chip: '#e7c49a'
   };
   function st(w) { return ' stroke="' + INK + '" stroke-width="' + (w || W) + '" stroke-linecap="round" stroke-linejoin="round"'; }
   function line(d, w, color, op) { return '<path d="' + d + '" fill="none" stroke="' + (color || INK) + '" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round"' + (op ? ' opacity="' + op + '"' : '') + '/>'; }
@@ -349,6 +349,21 @@
     return h('span', { className: cx('bh-tag', p.tone && p.tone !== 'plain' && 'bh-tag--' + p.tone, lg && 'bh-tag--lg', p.className) },
       p.icon ? h(Icon, { name: p.icon, size: lg ? 16 : 14 }) : null, p.children);
   }
+  /* an amount as a short fact: the amount a size up on a soft hand-drawn pebble, its words small beside it.
+     tone: in (money in, mint) | out (money out, tomato) | none (sunny: a budget, a share of a target) */
+  function Fact(p) {
+    return h('span', { className: cx('bh-fact', p.tone && 'bh-fact--' + p.tone, p.size === 'lg' && 'bh-fact--lg', p.className) },
+      p.icon ? h(Icon, { name: p.icon, size: 14 }) : null,
+      p.before != null ? h('span', null, p.before) : null,
+      h('span', { className: 'bh-fact__amount' }, p.value),
+      p.after != null ? h('span', null, p.after) : null);
+  }
+  /* money out and in over a period, as signed amounts with no words: "−S$ 687.56 +S$ 37.90" */
+  function Flows(p) {
+    return h('span', { className: cx('bh-flows', p.className) },
+      p.out != null ? h('span', { className: 'bh-flows__out' }, p.out) : null,
+      p['in'] != null ? h('span', { className: 'bh-flows__in' }, p['in']) : null);
+  }
   /* "Wed 22 Oct", with the year when it is not this year */
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function formatDay(d, now) {
@@ -396,13 +411,14 @@
   /* ---------- containers ---------- */
   function Card(p) {
     var title = h('h3', { className: 'bh-card__title' }, p.title);
-    var card = h('section', { className: cx('bh-card', p.tint && 'bh-card--tint', p.nibbled && 'bh-card--nibbled', p.className) },
+    var group = p.variant === 'group';
+    var card = h('section', { className: cx('bh-card', p.variant && 'bh-card--' + p.variant, p.tint && 'bh-card--tint', p.nibbled && 'bh-card--nibbled', p.className) },
       p.title || p.action ? h('header', { className: 'bh-card__head' },
         (function () {
           var heading = p.sub ? h('div', { className: 'bh-card__heading' }, title, h('p', { className: 'bh-card__sub' }, p.sub)) : title;
           return p.media ? h('div', { className: 'bh-card__lead' }, h('span', { className: 'bh-card__media' }, p.media), heading) : heading;
         })(), p.action || null) : null,
-      p.children,
+      group ? h('div', { className: 'bh-card__items' }, p.children) : p.children,
       p.footer || p.total != null ? h('footer', { className: 'bh-card__foot' }, p.footer ? h('span', null, p.footer) : null,
         p.total != null ? h('span', { className: 'bh-card__total' }, p.total) : null) : null,
       p.tray ? h('footer', { className: 'bh-card__tray' }, p.tray) : null);
@@ -678,7 +694,7 @@
   function World(p) { return raw('div', cx('bh-world-wrap', p && p.className), worldSVG()); }
 
   window.Burrow = Object.assign(window.Burrow || {}, {
-    Mascot: Mascot, Habitat: Habitat, Trace: Trace, Peek: Peek, Trail: Trail, TrailGap: TrailGap, TrailSteps: TrailSteps, Tunnel: Tunnel, Breadcrumbs: Breadcrumbs, Divider: Divider, Ring: Ring, Meter: Meter, Stash: Stash, Card: Card, ListRow: ListRow, Macros: Macros, Nutrient: Nutrient, ChangeCard: ChangeCard, nutrientSVG: nutrientSVG, Tag: Tag, When: When,
+    Mascot: Mascot, Habitat: Habitat, Trace: Trace, Peek: Peek, Trail: Trail, TrailGap: TrailGap, TrailSteps: TrailSteps, Tunnel: Tunnel, Breadcrumbs: Breadcrumbs, Divider: Divider, Ring: Ring, Meter: Meter, Stash: Stash, Card: Card, ListRow: ListRow, Macros: Macros, Nutrient: Nutrient, ChangeCard: ChangeCard, nutrientSVG: nutrientSVG, Tag: Tag, Fact: Fact, Flows: Flows, When: When,
     BottomNav: BottomNav, Button: Button, Chip: Chip, Segmented: Segmented, Field: Field, Loader: Loader, EmptyState: EmptyState, Toast: Toast, Backdrop: Backdrop, Icon: Icon, World: World,
     mascotSVG: mascotSVG, traceSVG: traceSVG, trailSVG: trailSVG, worldSVG: worldSVG, formatDay: formatDay, MOODS: MOODS
   });
