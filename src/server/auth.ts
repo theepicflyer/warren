@@ -1,15 +1,23 @@
 /** Browser sign-in: OIDC against Pocket ID, with a user picker for local development. */
+import crypto from "node:crypto";
+import { eq } from "drizzle-orm";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import * as oidc from "openid-client";
 import type { Config } from "./config.js";
 import type { Db } from "./db.js";
-import type { User } from "./schema.js";
-import { devUser, upsertUser, userById } from "./users.js";
+import { type User, sessions } from "./schema.js";
+import { devUser, emailTakenByOther, isAllowed, upsertUser, userById } from "./users.js";
 
 export type AppEnv = { Variables: { user: User } };
 
-const SESSION_DAYS = 180;
+/** A session ends after this many days without use. */
+export const SESSION_DAYS = 180;
+const SESSION_MS = SESSION_DAYS * 24 * 3600 * 1000;
+/** How stale `last_seen_at` may get before a request renews it, to keep writes rare. */
+const RENEW_MS = 3600 * 1000;
+
+const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 /** Cross-site forms can't set custom headers, so requiring one blocks CSRF on state-changing calls. */
 export const CSRF_HEADER = "x-warren";
 
@@ -58,16 +66,30 @@ export function createAuth(deps: AuthDeps) {
   };
 
   async function signIn(c: Context, user: User): Promise<void> {
-    await setSignedCookie(c, sessionCookie, String(user.id), cookieKey, {
+    const token = crypto.randomBytes(32).toString("base64url");
+    db.insert(sessions).values({ tokenHash: hashToken(token), userId: user.id, lastSeenAt: new Date() }).run();
+    await setSignedCookie(c, sessionCookie, token, cookieKey, {
       ...cookieOptions,
       maxAge: SESSION_DAYS * 24 * 3600,
     });
   }
 
   async function currentUser(c: Context): Promise<User | undefined> {
-    const value = await getSignedCookie(c, cookieKey, sessionCookie);
-    const id = value ? Number(value) : NaN;
-    return Number.isInteger(id) ? userById(db, id) : undefined;
+    const token = await getSignedCookie(c, cookieKey, sessionCookie);
+    if (!token) return undefined;
+    const tokenHash = hashToken(token);
+    const session = db.select().from(sessions).where(eq(sessions.tokenHash, tokenHash)).get();
+    if (!session) return undefined;
+    const now = Date.now();
+    const user = userById(db, session.userId);
+    if (!user || now - session.lastSeenAt.getTime() > SESSION_MS || !isAllowed(config, user)) {
+      db.delete(sessions).where(eq(sessions.tokenHash, tokenHash)).run();
+      return undefined;
+    }
+    if (now - session.lastSeenAt.getTime() > RENEW_MS) {
+      db.update(sessions).set({ lastSeenAt: new Date(now) }).where(eq(sessions.tokenHash, tokenHash)).run();
+    }
+    return user;
   }
 
   /** Middleware: 401 unless signed in; sets `c.var.user`. */
@@ -130,6 +152,10 @@ export function createAuth(deps: AuthDeps) {
     if (config.allowedEmails.size && (!email || !config.allowedEmails.has(email))) {
       return c.text("This account isn't allowed to use this app.", 403);
     }
+    if (email && emailTakenByOther(db, email, claims.sub)) {
+      console.warn("warren: login refused: its email belongs to another account");
+      return c.text("This email belongs to another account in this app.", 403);
+    }
     const name = [claims.name, claims.preferred_username].find((v) => typeof v === "string") as
       | string
       | undefined;
@@ -146,7 +172,9 @@ export function createAuth(deps: AuthDeps) {
     return c.json({ ok: true });
   });
 
-  routes.post("/api/auth/logout", (c) => {
+  routes.post("/api/auth/logout", async (c) => {
+    const token = await getSignedCookie(c, cookieKey, sessionCookie);
+    if (token) db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token))).run();
     deleteCookie(c, sessionCookie, { path: "/" });
     return c.json({ ok: true });
   });

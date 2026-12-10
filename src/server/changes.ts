@@ -8,6 +8,7 @@ import { desc, eq, getTableName, sql } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { type Db, type RawRow, rawRow } from "./db.js";
 import { changes } from "./schema.js";
+import { DomainError } from "./tools.js";
 
 export interface ChangeLog {
   /** Run `fn`, which may create, change or delete the row `id` of `table`, and record what it did. */
@@ -77,10 +78,31 @@ function restore(db: Db, table: string, id: number, snapshot: RawRow): void {
   }
 }
 
-/** Reverse a turn's changes, newest first. Returns how many there were. */
+/** A row as SQLite stores it, so a snapshot and a fresh read compare equal. */
+function stored(row: RawRow | null): RawRow | null {
+  return (
+    row &&
+    Object.fromEntries(
+      Object.keys(row)
+        .sort()
+        .map((k) => [k, bindable(row[k])]),
+    )
+  );
+}
+
+/**
+ * Reverse a turn's changes, newest first. Returns how many there were.
+ *
+ * Each row must still be as the turn left it. If it changed since (edited by hand, by a later
+ * turn, or deleted and its id reused by someone else's row), undo would overwrite or delete what
+ * isn't the turn's, so it refuses and changes nothing (the caller's transaction rolls back).
+ */
 export function undoChanges(db: Db, turnId: number): number {
   const rows = db.select().from(changes).where(eq(changes.turnId, turnId)).orderBy(desc(changes.id)).all();
   for (const ch of rows) {
+    if (!same(stored(rawRow(db, ch.table, ch.rowId)), stored(ch.after))) {
+      throw new DomainError("Something this turn changed has been changed since, so the turn can't be undone.");
+    }
     if (ch.action === "create") {
       db.run(sql`delete from ${sql.identifier(ch.table)} where id = ${ch.rowId}`);
     } else if (ch.before) {

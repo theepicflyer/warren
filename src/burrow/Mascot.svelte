@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { mascotSVG, type Character, type Mood } from './generated/art.js';
 
-	/* Burrow's Mascot: one of the cast in a mood, drawn inline so it scales with its box. Decorative unless it has a label. */
+	/* Burrow's Mascot: one of the cast in a mood, drawn inline so it scales with its box. Decorative unless it has a label.
+	   The label goes through Svelte's escaped attribute, never into the {@html} markup: mascotSVG doesn't escape it. */
 	let {
 		character = 'bao',
 		mood = 'happy',
@@ -15,5 +16,7 @@
 <span
 	class="bh-mascot {bounce ? 'bh-mascot--bounce' : ''} {cls}"
 	style="width: {size}px; height: {size}px"
-	aria-hidden={label ? undefined : 'true'}>{@html mascotSVG(character, mood, label)}</span
+	role={label ? 'img' : undefined}
+	aria-label={label || undefined}
+	aria-hidden={label ? undefined : 'true'}>{@html mascotSVG(character, mood)}</span
 >

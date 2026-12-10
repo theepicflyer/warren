@@ -23,7 +23,7 @@ import type { Db } from "./db.js";
 import type { User } from "./schema.js";
 import { deriveKey } from "./secrets.js";
 import { runTool, type Tool, toolsFor } from "./tools.js";
-import { devUser, userBySub } from "./users.js";
+import { devUser, isAllowed, userBySub } from "./users.js";
 
 export interface McpDeps {
   db: Db;
@@ -127,6 +127,7 @@ export async function createMcp(deps: McpDeps): Promise<FastMCP<Session>> {
         `No ${deps.name} account for this login. Sign in to ${deps.name} in a browser once, then retry.`,
       );
     }
+    if (!isAllowed(config, user)) throw new UserError(`This account isn't allowed to use ${deps.name}.`);
     return user;
   };
 

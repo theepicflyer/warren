@@ -41,7 +41,7 @@ export {
   toolsFor,
   withImages,
 } from "./tools.js";
-export { devUser, upsertUser, userById, userBySub } from "./users.js";
+export { devUser, emailTakenByOther, isAllowed, upsertUser, userById, userBySub } from "./users.js";
 export {
   type AgentClient,
   type AgentConfig,

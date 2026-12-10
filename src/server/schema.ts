@@ -115,6 +115,25 @@ export const pushSubscriptions = sqliteTable(
   (t) => [index("warren_push_subscriptions_user").on(t.userId)],
 );
 
+/**
+ * A browser sign-in. The cookie holds a random token; only its SHA-256 is stored, so a copy of the
+ * database can't sign anyone in. Signing out deletes the row, which ends the session everywhere it
+ * was copied to.
+ */
+export const sessions = sqliteTable(
+  "warren_sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    /** Renewed as the session is used; a session unused for SESSION_DAYS has ended. */
+    lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("warren_sessions_user").on(t.userId)],
+);
+
 export const meta = sqliteTable("warren_meta", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),

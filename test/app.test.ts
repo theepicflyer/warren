@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { expect, test } from "vitest";
-import { DomainError } from "../src/server/index.js";
+import { DomainError, emailTakenByOther, isAllowed, schema, upsertUser } from "../src/server/index.js";
 import { call, FakeClaude, message, notes, say, testApp, testConfig } from "./helpers.js";
 
 const json = { "content-type": "application/json", "x-warren": "1" };
@@ -34,6 +34,8 @@ test("writes need the app header, and the API needs a signed-in user", async () 
 
   const out = await get("/api/auth/logout", { method: "POST" });
   expect(out.headers.get("set-cookie")).toContain("notes_session=;");
+  // signing out ends the session on the server, so a copy of the cookie stops working too
+  expect((await get("/api/me")).status).toBe(401);
   const forged = await app.http.request("/api/me", { headers: { cookie: "notes_session=1.bad" } });
   expect(forged.status).toBe(401);
 });
@@ -187,4 +189,34 @@ test("settings that would open the app up are refused", () => {
   expect(() => testConfig({ PUBLIC_URL: "https://notes.example.com", DEV_LOGIN: "true" })).toThrow("DEV_LOGIN");
   expect(() => testConfig({ PUBLIC_URL: "https://notes.example.com", DEV_LOGIN: "false", MCP_DEV_USER: "Alice" })).toThrow("MCP_DEV_USER");
   expect(() => testConfig({ OIDC_ISSUER: "https://id.example.com" })).toThrow("together");
+});
+
+test("a session ends on the server: signed out, unused too long, or no longer allowed", async () => {
+  const app = testApp();
+  const get = await signedIn(app);
+  expect((await get("/api/me")).status).toBe(200);
+  const [session] = app.database.db.select().from(schema.sessions).all();
+  expect(session).toBeDefined();
+  // the cookie holds a token, and only its hash is stored
+  app.database.db.update(schema.sessions).set({ lastSeenAt: new Date(Date.now() - 181 * 24 * 3600 * 1000) }).run();
+  expect((await get("/api/me")).status).toBe(401);
+  expect(app.database.db.select().from(schema.sessions).all()).toEqual([]);
+
+  const again = await signedIn(app);
+  expect((await again("/api/me")).status).toBe(200);
+  app.config.devLogin = false; // dev users count as allowed only while dev login is on
+  expect((await again("/api/me")).status).toBe(401);
+});
+
+test("ALLOWED_EMAILS is checked on every use, and an allowed email belongs to the first login that had it", () => {
+  const app = testApp();
+  const db = app.database.db;
+  const config = { allowedEmails: new Set(["alice@example.com"]), devLogin: false };
+  const alice = upsertUser(db, { sub: "pid-1", email: "alice@example.com", name: "Alice" });
+  expect(isAllowed(config, alice)).toBe(true);
+  config.allowedEmails = new Set(["bob@example.com"]);
+  expect(isAllowed(config, alice)).toBe(false);
+  expect(isAllowed({ allowedEmails: new Set(), devLogin: false }, alice)).toBe(true);
+  expect(emailTakenByOther(db, "alice@example.com", "pid-1")).toBe(false);
+  expect(emailTakenByOther(db, "alice@example.com", "pid-2")).toBe(true);
 });
