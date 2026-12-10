@@ -27,6 +27,7 @@
 	--protein-soft: var(--sky-soft);
 	--carbs-soft: var(--sunny-soft);
 	--fat-soft: var(--mint-soft);
+	--macro-over: var(--grape);
 	--bark: #8a5a3b;
 	--fur-hamster: #eea955;
 	--fur-squirrel: #c8693a;
@@ -54,6 +55,7 @@
 	--sky: #5db6ff;
 	--sky-soft: #dcefff;
 	--sky-text: #1d6ccb;
+	--grape: #7b4fd0;
 	--on-accent: #2b2240;
 	--grass: #9fd86f;
 	--soil: #c99a6e;
@@ -85,6 +87,7 @@
 		--sky: #6cc0ff;
 		--sky-soft: #1f3148;
 		--sky-text: #86ccff;
+		--grape: #a98bff;
 		--on-accent: #1d1828;
 		--grass: #4f8a3c;
 		--soil: #5a3e2c;
@@ -116,6 +119,7 @@
 	--sky: #6cc0ff;
 	--sky-soft: #1f3148;
 	--sky-text: #86ccff;
+	--grape: #a98bff;
 	--on-accent: #1d1828;
 	--grass: #4f8a3c;
 	--soil: #5a3e2c;
