@@ -27,7 +27,7 @@ npm run build          # dist/, what apps import
 - `agent/runner.ts`: the loop. `agent/routes.ts`: its HTTP API (a turn is a stream of server-sent events; it runs to the end even if the browser leaves).
 - `changes.ts`: undo. A tool reports its writes with `ctx.changes.created(table, id)` or `ctx.changes.track(table, id, fn)`; snapshots are raw rows, so undo is generic.
 - `mcp.ts`: the OAuth proxy in front of Pocket ID. `auth.ts`: browser sign-in and the CSRF header. A browser session is a row in `warren_sessions` (the cookie holds a random token, the row its hash), so signing out ends it everywhere. `isAllowed` (users.ts) checks ALLOWED_EMAILS on every request and every MCP call, not only at sign-in. An allowed email belongs to the first login (`sub`) that signed in with it, because the provider's `email` claim is whatever the profile says.
-- Undo (`undoChanges`) refuses a turn whose rows changed since it ran, so it never overwrites or deletes a row that is no longer the turn's.
+- Undo (`undoChanges`) refuses a turn when a row it touched was deleted and its id taken by another row (another `user_id` or `created_at`), so it never overwrites or deletes someone else's row. Later edits to the same row are still undone, as before.
 - `db.ts`, `schema.ts`: Drizzle over better-sqlite3. Warren's tables are prefixed `warren_`; its migrations run before the app's, each set with its own bookkeeping table.
 - `push.ts`: Web Push. Warren keeps subscriptions and sends (`deliver` drops devices that are gone); the app decides what and when, in a job. Endpoints are limited to `PUSH_HOSTS`.
 - `files.ts`: uploads. `saveImage` normalises a photo with sharp before it is stored.

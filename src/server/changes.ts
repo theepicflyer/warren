@@ -78,30 +78,31 @@ function restore(db: Db, table: string, id: number, snapshot: RawRow): void {
   }
 }
 
-/** A row as SQLite stores it, so a snapshot and a fresh read compare equal. */
-function stored(row: RawRow | null): RawRow | null {
-  return (
-    row &&
-    Object.fromEntries(
-      Object.keys(row)
-        .sort()
-        .map((k) => [k, bindable(row[k])]),
-    )
-  );
+/**
+ * Whether the row at this id is still the row the turn left, as opposed to another row that took
+ * its id after it was deleted. Later edits to the same row don't count: undo puts it back as the
+ * turn found it. A row that now has another owner (`user_id`) or another creation time is another
+ * row; so is a row at the id of one the turn deleted.
+ */
+function sameRow(current: RawRow | null, after: RawRow | null): boolean {
+  if (current === null) return true; // gone since: nothing of anyone else's is at the id
+  if (after === null) return false; // the turn deleted it, and something new took the id
+  const value = (v: unknown) => JSON.stringify(bindable(v) ?? null);
+  return ["user_id", "created_at"].every((k) => !(k in after) || !(k in current) || value(current[k]) === value(after[k]));
 }
 
 /**
  * Reverse a turn's changes, newest first. Returns how many there were.
  *
- * Each row must still be as the turn left it. If it changed since (edited by hand, by a later
- * turn, or deleted and its id reused by someone else's row), undo would overwrite or delete what
- * isn't the turn's, so it refuses and changes nothing (the caller's transaction rolls back).
+ * If a row the turn touched was deleted since and its id reused by another row (someone else's,
+ * say), undo would overwrite or delete that row, so it refuses and changes nothing (the caller's
+ * transaction rolls back).
  */
 export function undoChanges(db: Db, turnId: number): number {
   const rows = db.select().from(changes).where(eq(changes.turnId, turnId)).orderBy(desc(changes.id)).all();
   for (const ch of rows) {
-    if (!same(stored(rawRow(db, ch.table, ch.rowId)), stored(ch.after))) {
-      throw new DomainError("Something this turn changed has been changed since, so the turn can't be undone.");
+    if (!sameRow(rawRow(db, ch.table, ch.rowId), ch.after)) {
+      throw new DomainError("Something this turn changed has been replaced since, so the turn can't be undone.");
     }
     if (ch.action === "create") {
       db.run(sql`delete from ${sql.identifier(ch.table)} where id = ${ch.rowId}`);
