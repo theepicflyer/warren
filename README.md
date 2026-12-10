@@ -20,7 +20,7 @@ Warren provides everything around the domain layer, so an app is its tables, its
 | Tools (`defineTool`) | One definition per operation, with a zod schema. The agent and MCP both run it through the same validation and transaction. A tool can show the agent the person's stored photos (`withImages`). |
 | Agent (`runTurn`) | The streaming tool loop against the Messages API: frozen cached prefix, append-only history, undo of a whole turn, thumbs up/down, cost per turn. |
 | MCP | An MCP server with an OAuth proxy in front of Pocket ID, so claude.ai can connect. |
-| Sign-in | OIDC against Pocket ID for the browser, signed session cookies, a dev login for local work. |
+| Sign-in | OIDC against Pocket ID for the browser, sessions kept on the server (signing out ends them, and they end after 180 days unused), a dev login for local work. |
 | Database | SQLite (WAL) through Drizzle, with Warren's migrations and then the app's. |
 | Scheduler | Jobs checked once a minute in the same process; `daily` runs once per local day and catches up after downtime. |
 | Backup | A consistent snapshot each day, and `warren restore`. |
@@ -110,7 +110,7 @@ All from the environment (`src/server/config.ts` has the full list):
 | `STATIC_DIR` | The built web app. |
 | `PUBLIC_URL` | The address the app is served on, e.g. `https://bao.example.com`. |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Pocket ID. The client needs two callback URLs: `PUBLIC_URL/auth/web/callback` (browser) and `PUBLIC_URL/oauth/callback` (MCP). |
-| `ALLOWED_EMAILS` | Optional comma-separated allowlist. |
+| `ALLOWED_EMAILS` | Optional comma-separated allowlist, checked on every request and MCP call: taking an address off it ends that person's access at once. An address belongs to the first Pocket ID account that signs in with it. |
 | `ANTHROPIC_API_KEY`, `AGENT_MODEL`, `AGENT_EFFORT` | The in-app agent. |
 | `TIMEZONE` | The household's clock, for days and daily jobs. Default `Asia/Singapore`. |
 | `SNAPSHOT_HOUR` | Local hour of the daily snapshot. Default `3`. |

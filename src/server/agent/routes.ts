@@ -1,5 +1,6 @@
 /** The agent's HTTP API: a turn as a stream of events, plus undo, rating, history and uploads. */
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -18,11 +19,16 @@ const TurnIn = z.object({
 });
 const RatingIn = z.object({
   rating: z.union([z.literal(1), z.literal(-1), z.null()]),
-  note: z.string().nullish(),
+  note: z.string().max(2000).nullish(),
 });
 
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const MAX_PHOTOS = 6;
+/** Bodies are read whole before they are checked, so cap them first: room for the photos plus the form. */
+const tooLarge = (c: { json: (body: unknown, status: 413) => Response }) => c.json({ detail: "Request too large" }, 413);
+const turnLimit = bodyLimit({ maxSize: MAX_PHOTOS * MAX_UPLOAD_BYTES + 1024 * 1024, onError: tooLarge });
+const fileLimit = bodyLimit({ maxSize: MAX_UPLOAD_BYTES + 1024 * 1024, onError: tooLarge });
+const smallLimit = bodyLimit({ maxSize: 64 * 1024, onError: tooLarge });
 
 /** Routes under /api, for signed-in users. `deps` is null when no API key is configured. */
 export function agentRoutes(deps: AgentDeps | null, base: Omit<AgentDeps, "client" | "config"> ): Hono<AppEnv> {
@@ -42,7 +48,7 @@ export function agentRoutes(deps: AgentDeps | null, base: Omit<AgentDeps, "clien
    * One message to the agent: JSON `{scope, text, file_ids, thread_id}`, or a form with `scope`,
    * `text`, `thread_id` and `photos`, so words and photos arrive together.
    */
-  app.post("/agent/turns", async (c) => {
+  app.post("/agent/turns", turnLimit, async (c) => {
     if (!deps) return c.json({ detail: "The assistant isn't set up (no API key)." }, 503);
     const user = c.var.user;
     let raw: unknown;
@@ -111,7 +117,7 @@ export function agentRoutes(deps: AgentDeps | null, base: Omit<AgentDeps, "clien
     return out instanceof Response ? out : c.json(out);
   });
 
-  app.put("/agent/turns/:id/rating", async (c) => {
+  app.put("/agent/turns/:id/rating", smallLimit, async (c) => {
     const body = RatingIn.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ detail: "rating must be 1, -1 or null" }, 400);
     const out = guarded(() =>
@@ -124,7 +130,7 @@ export function agentRoutes(deps: AgentDeps | null, base: Omit<AgentDeps, "clien
     return out instanceof Response ? out : c.json(out);
   });
 
-  app.post("/files", async (c) => {
+  app.post("/files", fileLimit, async (c) => {
     const form = await c.req.formData().catch(() => null);
     const upload = form?.get("file");
     if (!(upload instanceof File)) return c.json({ detail: "file required" }, 400);

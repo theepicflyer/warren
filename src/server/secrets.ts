@@ -13,7 +13,10 @@ export function masterSecret(dataDir: string): string {
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(file, crypto.randomBytes(32).toString("hex"), { mode: 0o600, flag: "wx" });
   }
-  return fs.readFileSync(file, "utf8").trim();
+  const secret = fs.readFileSync(file, "utf8").trim();
+  // Every key is derived from this: an empty or cut-off file would make them guessable.
+  if (secret.length < 32) throw new Error(`${file} is shorter than 32 characters; restore it from a backup`);
+  return secret;
 }
 
 /** A key for one purpose, so no two uses share key material. */
