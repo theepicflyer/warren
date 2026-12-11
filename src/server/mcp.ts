@@ -17,6 +17,7 @@
 import path from "node:path";
 import { FastMCP, OAuthProvider, UserError } from "fastmcp";
 import { DiskStore, type OAuthProxy } from "fastmcp/auth";
+import { withActor } from "./audit.js";
 import { noChanges } from "./changes.js";
 import type { Config } from "./config.js";
 import type { Db } from "./db.js";
@@ -139,21 +140,24 @@ export async function createMcp(deps: McpDeps): Promise<FastMCP<Session>> {
       parameters: tool.input,
       annotations: { readOnlyHint: !tool.writes },
       execute: async (args, { session }) => {
-        const outcome = runTool(
-          tools,
-          {
-            db,
-            user: resolveUser(session),
-            now: new Date(),
-            via: "mcp",
-            scope: null,
-            changes: noChanges,
-            touched: new Set(),
-            fileIds: [],
-          },
-          tool.name,
-          args,
-        );
+        const user = resolveUser(session);
+        const call = () =>
+          runTool(
+            tools,
+            {
+              db,
+              user,
+              now: new Date(),
+              via: "mcp",
+              scope: null,
+              changes: noChanges,
+              touched: new Set(),
+              fileIds: [],
+            },
+            tool.name,
+            args,
+          );
+        const outcome = withActor({ userId: user.id, via: "mcp", detail: tool.name }, call);
         if (outcome.isError) throw new UserError(outcome.text);
         return outcome.text;
       },

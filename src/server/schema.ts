@@ -134,6 +134,28 @@ export const sessions = sqliteTable(
   (t) => [index("warren_sessions_user").on(t.userId)],
 );
 
+/**
+ * Every insert, update and delete of the app's audited tables, written by SQLite triggers (audit.ts).
+ * `user_id` is plain (no foreign key) so the history outlives the person. Never updated or deleted.
+ */
+export const audit = sqliteTable(
+  "warren_audit",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    at: integer("at", { mode: "timestamp_ms" }).notNull(),
+    userId: integer("user_id"),
+    via: text("via").$type<"web" | "agent" | "mcp" | "job" | "system">().notNull(),
+    detail: text("detail"),
+    table: text("table_name").notNull(),
+    rowId: integer("row_id").notNull(),
+    action: text("action").$type<"insert" | "update" | "delete">().notNull(),
+    /** The row as stored, column name to raw value. */
+    before: text("before", { mode: "json" }).$type<Record<string, unknown> | null>(),
+    after: text("after", { mode: "json" }).$type<Record<string, unknown> | null>(),
+  },
+  (t) => [index("warren_audit_row").on(t.table, t.rowId), index("warren_audit_user").on(t.userId)],
+);
+
 export const meta = sqliteTable("warren_meta", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -145,3 +167,4 @@ export type Turn = typeof turns.$inferSelect;
 export type Change = typeof changes.$inferSelect;
 export type StoredFile = typeof files.$inferSelect;
 export type PushSubscription = typeof pushSubscriptions.$inferSelect;
+export type AuditRow = typeof audit.$inferSelect;

@@ -2,6 +2,7 @@
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
+import { withActor } from "./audit.js";
 import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import * as oidc from "openid-client";
 import type { Config } from "./config.js";
@@ -97,7 +98,8 @@ export function createAuth(deps: AuthDeps) {
     const user = await currentUser(c);
     if (!user) return c.json({ detail: "Not signed in" }, 401);
     c.set("user", user);
-    await next();
+    // Whatever this request writes is the person's, from the web app.
+    await withActor({ userId: user.id, via: "web", detail: `${c.req.method} ${c.req.path}` }, next);
   };
 
   const routes = new Hono();

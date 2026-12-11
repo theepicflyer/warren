@@ -13,6 +13,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { APIError } from "@anthropic-ai/sdk";
 import { and, asc, eq, inArray } from "drizzle-orm";
+import { withActor } from "../audit.js";
 import { turnChanges, undoChanges } from "../changes.js";
 import type { Db } from "../db.js";
 import { readFile } from "../files.js";
@@ -328,7 +329,8 @@ export async function* runTurn(deps: AgentDeps, input: TurnInput): AsyncGenerato
       let wrote = false;
       for (const block of toolUses) {
         yield { type: "tool", name: block.name };
-        const outcome = runTool(agent.tools, ctx, block.name, block.input);
+        const actor = { userId: user.id, via: "agent", detail: `${block.name} (turn ${turn.id})` } as const;
+        const outcome = withActor(actor, () => runTool(agent.tools, ctx, block.name, block.input));
         const tool = agent.tools.find((t) => t.name === block.name);
         if (tool?.writes && !outcome.isError) wrote = true;
         const content = outcome.images

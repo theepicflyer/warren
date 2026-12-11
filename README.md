@@ -22,6 +22,7 @@ Warren provides everything around the domain layer, so an app is its tables, its
 | MCP | An MCP server with an OAuth proxy in front of Pocket ID, so claude.ai can connect. |
 | Sign-in | OIDC against Pocket ID for the browser, sessions kept on the server (signing out ends them, and they end after 180 days unused), a dev login for local work. |
 | Database | SQLite (WAL) through Drizzle, with Warren's migrations and then the app's. |
+| Audit log | Every insert, update and delete of the tables an app lists (`audit`), with the row before and after, who made it and how (web, agent, MCP, job or system), in `warren_audit`. SQLite triggers write it, so no code path skips it. |
 | Scheduler | Jobs checked once a minute in the same process; `daily` runs once per local day and catches up after downtime. |
 | Backup | A consistent snapshot each day, and `warren restore`. |
 | Files | Uploaded photos: turned upright, shrunk to what Claude can use, written once and never changed. |
@@ -79,6 +80,7 @@ const logEntry = defineTool({
 const app = createApp({
   name: "bao",
   migrations: new URL("../migrations", import.meta.url).pathname,
+  audit: ["entries", { table: "foods", when: (row) => `${row}.source = 'ours'` }],
   tools: [logEntry /* ... */],
   agent: {
     systemPrompt: SYSTEM_PROMPT, // frozen text

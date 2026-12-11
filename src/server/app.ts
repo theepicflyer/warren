@@ -10,6 +10,7 @@ import { type Context, Hono } from "hono";
 import { getMimeType } from "hono/utils/mime";
 import { agentRoutes } from "./agent/routes.js";
 import { AGENT_DEFAULTS, type AgentClient, type AgentDefinition } from "./agent/runner.js";
+import { type AuditTable, installAuditTriggers } from "./audit.js";
 import { type AppEnv, createAuth, requireCsrfHeader } from "./auth.js";
 import { lastSnapshotAt, snapshot } from "./backup.js";
 import { type Config, loadConfig } from "./config.js";
@@ -34,6 +35,11 @@ export interface AppOptions {
   config?: Config;
   /** The app's drizzle-kit migrations folder. */
   migrations?: string;
+  /**
+   * The app's tables whose every insert, update and delete goes to the audit log (`warren_audit`),
+   * whoever or whatever makes it.
+   */
+  audit?: readonly AuditTable[];
   /** Every tool the app offers; each says whether the agent, MCP or both get it. */
   tools?: readonly Tool[];
   /** The in-app agent. Its tools are the ones in `tools` exposed to "agent". */
@@ -116,6 +122,7 @@ export function createApp(options: AppOptions): WarrenApp {
     database,
     options.migrations ? [{ folder: options.migrations, table: `${options.name}_migrations` }] : [],
   );
+  installAuditTriggers(database.sqlite, options.audit ?? []);
   const { db } = database;
   const push = options.push ? (options.pushSender ?? createSender(config)) : null;
   const ctx: AppContext = { db, config, push };
