@@ -1,5 +1,6 @@
 export { type AppContext, type AppOptions, createApp, type WarrenApp } from "./app.js";
 export { type AppEnv, CSRF_HEADER } from "./auth.js";
+export { type Actor, type AuditTable, auditLog, currentActor, type Via, withActor } from "./audit.js";
 export { lastSnapshotAt, restore, snapshot, snapshotPath } from "./backup.js";
 export { type ChangeLog, noChanges, turnChanges, undoChanges } from "./changes.js";
 export { type Config, configFromEnv, envSchema, loadConfig } from "./config.js";
@@ -26,7 +27,7 @@ export {
 } from "./push.js";
 export { daily, type Job, runJobs, startScheduler } from "./scheduler.js";
 export * as schema from "./schema.js";
-export type { Change, PushSubscription, StoredFile, Thread, Turn, User } from "./schema.js";
+export type { AuditRow, Change, PushSubscription, StoredFile, Thread, Turn, User } from "./schema.js";
 export { type LocalTime, localTime } from "./time.js";
 export {
   defineTool,

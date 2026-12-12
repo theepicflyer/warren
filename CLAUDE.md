@@ -31,6 +31,7 @@ npm run build          # dist/, what apps import
 - `db.ts`, `schema.ts`: Drizzle over better-sqlite3. Warren's tables are prefixed `warren_`; its migrations run before the app's, each set with its own bookkeeping table.
 - `push.ts`: Web Push. Warren keeps subscriptions and sends (`deliver` drops devices that are gone); the app decides what and when, in a job. Endpoints are limited to `PUSH_HOSTS`.
 - `files.ts`: uploads. `saveImage` normalises a photo with sharp before it is stored.
+- `audit.ts`: the audit log. SQLite triggers on the tables an app lists (`AppOptions.audit`) write every insert, update and delete to `warren_audit` with the row before and after, so the API, the agent, MCP, jobs, undo and imports are all covered. Who and how come from the actor in effect (`withActor`, in AsyncLocalStorage, read by SQL functions registered in `openDatabase`): `requireUser` sets the person and "web" for a request, the runner "agent" and MCP "mcp" around each tool call, the scheduler "job"; anything else is "system". `runMigrations` drops the triggers (a trigger naming a column blocks dropping it) and `createApp` rebuilds them from the current columns. Never update or delete audit rows.
 - `scheduler.ts`, `backup.ts`, `secrets.ts`, `time.ts`: small and self-explanatory.
 
 ### The web package (`src/web/`)

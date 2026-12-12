@@ -2,6 +2,7 @@
  * Background jobs. One process serves the app, so a timer in it is enough: nothing double-runs
  * and there is no queue or worker to operate. Jobs are checked once a minute.
  */
+import { withActor } from "./audit.js";
 import { type Db, getMeta, setMeta } from "./db.js";
 import { localTime } from "./time.js";
 
@@ -39,7 +40,7 @@ export function daily(options: {
 export async function runJobs(jobs: readonly Job[], now = new Date()): Promise<void> {
   for (const job of jobs) {
     try {
-      await job.run(now);
+      await withActor({ userId: null, via: "job", detail: job.name }, () => job.run(now));
     } catch (err) {
       console.error(`warren: job ${job.name} failed`, err);
     }

@@ -6,6 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
+import { dropAuditTriggers, registerAuditFunctions } from "./audit.js";
 import { meta } from "./schema.js";
 
 /**
@@ -35,6 +36,7 @@ export function openDatabase(file: string): Database_ {
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON");
   sqlite.pragma("busy_timeout = 5000");
+  registerAuditFunctions(sqlite);
   return { db: drizzle(sqlite) as unknown as Db, sqlite, path: file };
 }
 
@@ -48,10 +50,12 @@ export interface MigrationSet {
 /**
  * Run Warren's migrations, then the app's. A migration that rebuilds a table can't drop the old
  * one while other rows reference it, so foreign keys are off for the run (the pragma is a no-op
- * inside a transaction) and checked afterwards.
+ * inside a transaction) and checked afterwards. The audit triggers go first, since one naming a
+ * column stops it being dropped; `createApp` puts them back for the new columns.
  */
 export function runMigrations(database: Database_, appSets: MigrationSet[] = []): void {
   const { sqlite } = database;
+  dropAuditTriggers(sqlite);
   sqlite.pragma("foreign_keys = OFF");
   try {
     const sets = [{ folder: WARREN_MIGRATIONS, table: "warren_migrations" }, ...appSets];
