@@ -121,7 +121,7 @@ The three Dashboard examples (makan Today, money Home, History) show these rules
 
 ## Type
 
-- Display face **Fredoka** for `hero-number`, `page-title` and `card-title`. Text face **Figtree** for `body`, `body-strong`, `small` and `label`. Both load from Google Fonts.
+- Display face **Nunito** at ExtraBold (800) for `hero-number`, `page-title` and `card-title`: rounded and heavy, with open spacing so titles read easily. Text face **Figtree** for `body`, `body-strong`, `small` and `label`. Both load from Google Fonts.
 - Every number that can change uses tabular figures (class `bh-num`).
 
 ## Shape, space and depth
