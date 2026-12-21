@@ -36,6 +36,8 @@ export const BINDING_BETA = "thinking-binding-controls-2026-08-01";
 
 export interface AgentConfig {
   model: string;
+  /** Answers messages that come with photos, with the thread's whole history. Default: `model`. */
+  photoModel?: string;
   effort: "low" | "medium" | "high" | "xhigh" | "max";
   maxTokens: number;
   cache: boolean;
@@ -197,6 +199,8 @@ export async function* runTurn(deps: AgentDeps, input: TurnInput): AsyncGenerato
   const replies = { ...DEFAULT_REPLIES, ...agent.replies };
   const now = input.now ?? new Date();
   const fileIds = input.fileIds ?? [];
+  const model = (fileIds.length && config.photoModel) || config.model;
+  const started = performance.now();
   let turnId: number | undefined;
   try {
     const user = db.select().from(users).where(eq(users.id, input.userId)).get();
@@ -209,7 +213,7 @@ export async function* runTurn(deps: AgentDeps, input: TurnInput): AsyncGenerato
         .all();
       if (owned.length !== new Set(fileIds).size) throw new Error("a file isn't this user's");
     }
-    const thread = getThread(db, user, input.scope, config.model, input.threadId);
+    const thread = getThread(db, user, input.scope, model, input.threadId);
     const prior = db
       .select()
       .from(turns)
@@ -264,11 +268,11 @@ export async function* runTurn(deps: AgentDeps, input: TurnInput): AsyncGenerato
     let replyParts: string[] = [];
     let status: Turn["status"] = "ok";
     let error: string | null = null;
-    let modelUsed = config.model;
+    let modelUsed = model;
 
     const system: Block[] = [{ type: "text", text: agent.systemPrompt }];
     const params: Record<string, unknown> = {
-      model: config.model,
+      model,
       max_tokens: config.maxTokens,
       tools: toolSchemas(agent.tools),
       thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
@@ -279,7 +283,7 @@ export async function* runTurn(deps: AgentDeps, input: TurnInput): AsyncGenerato
       system[0]!.cache_control = cacheControl(config);
       params.cache_control = cacheControl(config);
     }
-    if (FALLBACK_MODELS.has(config.model)) {
+    if (FALLBACK_MODELS.has(model)) {
       params.fallbacks = "default";
       betas.push(FALLBACK_BETA);
     }
@@ -300,7 +304,7 @@ export async function* runTurn(deps: AgentDeps, input: TurnInput): AsyncGenerato
       for (const t of (final as Block).input_transformations ?? []) {
         console.info(`warren: thread ${thread.id}: dropped ${t.path} (${t.reason})`);
       }
-      modelUsed = final.model || config.model;
+      modelUsed = final.model || model;
       turnMessages.push({ role: "assistant", content: final.content });
       const texts = final.content.flatMap((b) => (b.type === "text" ? [b.text] : []));
 
@@ -367,7 +371,7 @@ export async function* runTurn(deps: AgentDeps, input: TurnInput): AsyncGenerato
             .map((p) => p.trim())
             .filter(Boolean)
             .join("\n"),
-          usage: { ...usage, model: modelUsed },
+          usage: { ...usage, model: modelUsed, duration_ms: Math.round(performance.now() - started) },
           costUsd: cost(modelUsed, usage),
           // Only "ok" turns are replayed as history; the others may end mid tool call.
           status,

@@ -60,6 +60,7 @@ Tests in `test/agent.test.ts` assert these.
 - **The system prompt is frozen text.** Per-turn context goes in the user message (`AgentDefinition.context`). Tools are sorted by name. Both keep the cached prefix byte-identical across users and turns.
 - **History is append-only.** A turn's messages are stored exactly as sent and returned, and replayed unchanged. Only `status == "ok"` turns are replayed.
 - **Stale thinking is dropped, not rejected.** Requests send `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` (beta `thinking-binding-controls-2026-08-01`), so a release that changes the prompt or tools doesn't break older threads.
+- **The model is chosen per message.** A message with photos goes to `photoModel` (`AGENT_PHOTO_MODEL`) when set, anything else to `model`, always with the whole history. Caches are per model, and one model's thinking is dropped by the other. A turn's `usage` records the model that answered and `duration_ms`.
 - **Thinking is adaptive and effort is the only dial.** Models in `FALLBACK_MODELS` send `fallbacks: "default"`; Haiku has no server-side fallback.
 - A tool call cut off at `max_tokens` is never run.
 
