@@ -113,10 +113,10 @@ test("the cached prefix is frozen: system prompt, sorted tools, context in the u
   expect(req.betas).toEqual(["thinking-binding-controls-2026-08-01"]);
 });
 
-test("Opus requests ask for server-side fallbacks and an hour-long cache when configured", async () => {
+test.each(["claude-opus-5-5", "claude-opus-5-6", "claude-sonnet-5-6"])("%s requests ask for server-side fallbacks and an hour-long cache when configured", async (model) => {
   const { run } = setup();
   const client = new FakeClaude([message([say("Hi.")], "end_turn")]);
-  await run(client, "hello", { config: { ...HAIKU, model: "claude-opus-5-5", cacheTtl: "1h" } });
+  await run(client, "hello", { config: { ...HAIKU, model, cacheTtl: "1h" } });
   const req = client.requests[0]!;
   expect(req.fallbacks).toBe("default");
   expect(req.betas).toEqual(["thinking-binding-controls-2026-08-01", "server-side-fallback-2026-07-01"]);

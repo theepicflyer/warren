@@ -23,6 +23,8 @@ import { addUsage, type ApiUsage, cost, emptyUsage } from "./pricing.js";
 
 /** Models that take server-side refusal fallbacks (`fallbacks: "default"`). Haiku has none. */
 export const FALLBACK_MODELS = new Set([
+  "claude-opus-5-6",
+  "claude-sonnet-5-6",
   "claude-opus-5-5",
   "claude-sonnet-5-5",
   "claude-opus-5",
