@@ -8,7 +8,9 @@ export interface Price {
 
 export const PRICES: Record<string, Price> = {
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01 },
+  "claude-sonnet-5-6": { input: 2, output: 10, cacheRead: 0.1 },
   "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1 },
+  "claude-opus-5-6": { input: 4, output: 20, cacheRead: 0.2 },
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
   "claude-opus-5": { input: 5, output: 25, cacheRead: 0.5 },
   "claude-opus-4-8": { input: 5, output: 25, cacheRead: 0.5 },
