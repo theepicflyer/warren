@@ -123,6 +123,30 @@ test.each(["claude-opus-5-5", "claude-opus-5-6", "claude-sonnet-5-6"])("%s reque
   expect(req.cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
 });
 
+test("a message with photos goes to the photo model, the rest of the thread to the main one", async () => {
+  const { app, user, run, turn } = setup();
+  const config = { ...HAIKU, photoModel: "claude-opus-5-5" };
+  const photo = saveFile(app.db, app.config.dataDir, { userId: user.id, mediaType: "image/png", data: Buffer.from("png") });
+  const client = new FakeClaude(
+    ["claude-haiku-5-5", "claude-opus-5-5", "claude-haiku-5-5"].map((model) => message([thinking(), say("Ok.")], "end_turn", { model })),
+  );
+  const first = done(await run(client, "hello", { config }));
+  const threadId = first.turn.thread_id;
+  const second = done(await run(client, "this", { config, threadId, fileIds: [photo.id] }));
+  const third = done(await run(client, "and a tea", { config, threadId }));
+
+  expect(client.requests.map((r) => r.model)).toEqual(["claude-haiku-5-5", "claude-opus-5-5", "claude-haiku-5-5"]);
+  expect(client.requests.map((r) => r.fallbacks)).toEqual([undefined, "default", undefined]);
+  expect(client.requests.map((r) => r.messages.length)).toEqual([1, 3, 5]);
+  expect(client.requests[2]!.messages[2].content[0].type).toBe("image");
+  expect(turn(second.turn.id).usage).toMatchObject({ model: "claude-opus-5-5", duration_ms: expect.any(Number) });
+  expect(second.turn.cost_usd).toBeGreaterThan(third.turn.cost_usd * 10);
+
+  const same = new FakeClaude([message([say("Ok.")], "end_turn")]);
+  await run(same, "this", { fileIds: [photo.id] });
+  expect(same.requests[0]!.model).toBe("claude-haiku-5-5");
+});
+
 test("a tool error goes back to the model, which can recover", async () => {
   const { app, run } = setup();
   const client = new FakeClaude([

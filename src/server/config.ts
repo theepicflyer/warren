@@ -47,6 +47,8 @@ export const envSchema = z.object({
 
   ANTHROPIC_API_KEY: optional,
   AGENT_MODEL: z.string().default("claude-opus-5-5"),
+  /** Answers messages that come with photos. Empty = AGENT_MODEL. */
+  AGENT_PHOTO_MODEL: optional,
   AGENT_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("low"),
   AGENT_MAX_TOKENS: z.coerce.number().int().default(16000),
 
@@ -78,7 +80,7 @@ export interface Config {
   timezone: string;
   appVersion: string;
   anthropicApiKey: string | undefined;
-  agent: { model: string; effort: Env["AGENT_EFFORT"]; maxTokens: number };
+  agent: { model: string; photoModel?: string; effort: Env["AGENT_EFFORT"]; maxTokens: number };
   vapidSubject: string | undefined;
   snapshotHour: number;
   scheduler: boolean;
@@ -124,7 +126,12 @@ export function configFromEnv(env: Env): Config {
     timezone: env.TIMEZONE,
     appVersion: env.APP_VERSION,
     anthropicApiKey: env.ANTHROPIC_API_KEY,
-    agent: { model: env.AGENT_MODEL, effort: env.AGENT_EFFORT, maxTokens: env.AGENT_MAX_TOKENS },
+    agent: {
+      model: env.AGENT_MODEL,
+      photoModel: env.AGENT_PHOTO_MODEL,
+      effort: env.AGENT_EFFORT,
+      maxTokens: env.AGENT_MAX_TOKENS,
+    },
     vapidSubject: env.VAPID_SUBJECT,
     snapshotHour: env.SNAPSHOT_HOUR,
     scheduler: env.SCHEDULER,

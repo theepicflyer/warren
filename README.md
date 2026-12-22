@@ -114,6 +114,7 @@ All from the environment (`src/server/config.ts` has the full list):
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Pocket ID. The client needs two callback URLs: `PUBLIC_URL/auth/web/callback` (browser) and `PUBLIC_URL/oauth/callback` (MCP). |
 | `ALLOWED_EMAILS` | Optional comma-separated allowlist, checked on every request and MCP call: taking an address off it ends that person's access at once. An address belongs to the first Pocket ID account that signs in with it. |
 | `ANTHROPIC_API_KEY`, `AGENT_MODEL`, `AGENT_EFFORT` | The in-app agent. |
+| `AGENT_PHOTO_MODEL` | Optional: the model for messages that come with photos, sent with the thread's full history. Other messages use `AGENT_MODEL`. |
 | `TIMEZONE` | The household's clock, for days and daily jobs. Default `Asia/Singapore`. |
 | `SNAPSHOT_HOUR` | Local hour of the daily snapshot. Default `3`. |
 | `VAPID_SUBJECT` | Who push services can contact about notifications. Default: the host of `PUBLIC_URL`. |
