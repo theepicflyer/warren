@@ -98,6 +98,8 @@ export interface TurnInput {
   text: string;
   fileIds?: number[];
   threadId?: number | null;
+  /** The client's own id for this message (a UUID). Sent again, the message isn't run again. */
+  clientId?: string | null;
   now?: Date;
 }
 
@@ -193,7 +195,21 @@ function markFailed(db: Db, turnId: number | undefined, err: unknown): void {
   }
 }
 
-/** Run one agent turn, yielding events for the web app. The last event is `done` or `error`. */
+/** The turn the user's message `clientId` already started, if it reached the server before. */
+export function turnByClientId(db: Db, userId: number, clientId: string): Turn | undefined {
+  return db
+    .select({ turn: turns })
+    .from(turns)
+    .innerJoin(threads, eq(turns.threadId, threads.id))
+    .where(and(eq(turns.clientId, clientId), eq(threads.userId, userId)))
+    .get()?.turn;
+}
+
+/**
+ * Run one agent turn, yielding events for the web app. The last event is `done` or `error`, except
+ * for a message sent again (`clientId`) while its first turn still runs: that yields only `turn`,
+ * and the client reads the outcome from the scope's turns.
+ */
 export async function* runTurn(deps: AgentDeps, input: TurnInput): AsyncGenerator<AgentEvent> {
   const { db, agent, config, client } = deps;
   const replies = { ...DEFAULT_REPLIES, ...agent.replies };
@@ -212,6 +228,13 @@ export async function* runTurn(deps: AgentDeps, input: TurnInput): AsyncGenerato
         .where(and(inArray(files.id, fileIds), eq(files.userId, user.id)))
         .all();
       if (owned.length !== new Set(fileIds).size) throw new Error("a file isn't this user's");
+    }
+    // Nothing awaits between here and the insert below, so two copies of a message can't both start.
+    const sent = input.clientId ? turnByClientId(db, user.id, input.clientId) : undefined;
+    if (sent) {
+      yield { type: "turn", turn_id: sent.id, thread_id: sent.threadId };
+      if (sent.status !== "running") yield { type: "done", turn: serializeTurn(db, agent, sent), touched: [] };
+      return;
     }
     const thread = getThread(db, user, input.scope, model, input.threadId);
     const prior = db
@@ -246,6 +269,7 @@ export async function* runTurn(deps: AgentDeps, input: TurnInput): AsyncGenerato
         messages: turnMessages,
         status: "running",
         appVersion: deps.appVersion || null,
+        clientId: input.clientId || null,
       })
       .returning()
       .get();
@@ -400,6 +424,8 @@ export async function* runTurn(deps: AgentDeps, input: TurnInput): AsyncGenerato
 export interface SerializedTurn {
   id: number;
   thread_id: number;
+  /** The id the client sent the message with, if it gave one. */
+  client_id: string | null;
   user_text: string;
   file_ids: number[];
   reply_text: string;
@@ -424,6 +450,7 @@ export function serializeTurn(db: Db, agent: AgentDefinition, turn: Turn): Seria
   return {
     id: turn.id,
     thread_id: turn.threadId,
+    client_id: turn.clientId,
     user_text: turn.userText,
     file_ids: turnFileIds(turn),
     reply_text: turn.replyText,
@@ -490,6 +517,17 @@ export function rateTurn(
     .where(eq(turns.id, turn.id))
     .run();
   return ownTurn(db, user, turnId);
+}
+
+/**
+ * End the turns a stopped process left "running". Called on start: one process serves the database,
+ * so nothing else can be working on them, and their clients are waiting to hear.
+ */
+export function endInterruptedTurns(db: Db): void {
+  db.update(turns)
+    .set({ status: "error", error: "interrupted: the server stopped" })
+    .where(eq(turns.status, "running"))
+    .run();
 }
 
 /** A turn still "running" after this long was cut off (a restart) and never finished. */

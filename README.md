@@ -18,7 +18,7 @@ Warren provides everything around the domain layer, so an app is its tables, its
 | --- | --- |
 | `createApp` | Wires everything below into one server on one port. |
 | Tools (`defineTool`) | One definition per operation, with a zod schema. The agent and MCP both run it through the same validation and transaction. A tool can show the agent the person's stored photos (`withImages`). |
-| Agent (`runTurn`) | The streaming tool loop against the Messages API: frozen cached prefix, append-only history, undo of a whole turn, thumbs up/down, cost per turn. |
+| Agent (`runTurn`) | The streaming tool loop against the Messages API: frozen cached prefix, append-only history, undo of a whole turn, thumbs up/down, cost per turn. A turn finishes even if the browser leaves, and a message sent twice with the same `client_id` runs once. |
 | MCP | An MCP server with an OAuth proxy in front of Pocket ID, so claude.ai can connect. |
 | Sign-in | OIDC against Pocket ID for the browser, sessions kept on the server (signing out ends them, and they end after 180 days unused), a dev login for local work. |
 | Database | SQLite (WAL) through Drizzle, with Warren's migrations and then the app's. |

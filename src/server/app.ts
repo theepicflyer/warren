@@ -9,7 +9,7 @@ import type { FastMCP } from "fastmcp";
 import { type Context, Hono } from "hono";
 import { getMimeType } from "hono/utils/mime";
 import { agentRoutes } from "./agent/routes.js";
-import { AGENT_DEFAULTS, type AgentClient, type AgentDefinition } from "./agent/runner.js";
+import { AGENT_DEFAULTS, type AgentClient, type AgentDefinition, endInterruptedTurns } from "./agent/runner.js";
 import { type AuditTable, installAuditTriggers } from "./audit.js";
 import { type AppEnv, createAuth, requireCsrfHeader } from "./auth.js";
 import { lastSnapshotAt, snapshot } from "./backup.js";
@@ -206,6 +206,7 @@ export function createApp(options: AppOptions): WarrenApp {
     jobs,
     push,
     async start() {
+      endInterruptedTurns(db);
       await options.onStart?.(ctx);
       mcp = await createMcp({
         db,
