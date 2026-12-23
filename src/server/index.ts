@@ -54,5 +54,6 @@ export {
   scopeTurns,
   type SerializedTurn,
   serializeTurn,
+  turnByClientId,
   undoTurn,
 } from "./agent/runner.js";

@@ -8,7 +8,7 @@ import type { AppEnv } from "../auth.js";
 import { ImageError, readFile, saveImage } from "../files.js";
 import { files } from "../schema.js";
 import { DomainError } from "../tools.js";
-import { type AgentDeps, rateTurn, runTurn, scopeTurns, serializeTurn, undoTurn } from "./runner.js";
+import { type AgentDeps, rateTurn, runTurn, scopeTurns, serializeTurn, turnByClientId, undoTurn } from "./runner.js";
 
 const Scope = z.string().min(1).max(64);
 const TurnIn = z.object({
@@ -16,6 +16,7 @@ const TurnIn = z.object({
   text: z.string().max(8000).default(""),
   file_ids: z.array(z.number().int()).default([]),
   thread_id: z.number().int().nullish(),
+  client_id: z.string().min(16).max(64).nullish(),
 });
 const RatingIn = z.object({
   rating: z.union([z.literal(1), z.literal(-1), z.null()]),
@@ -45,8 +46,9 @@ export function agentRoutes(deps: AgentDeps | null, base: Omit<AgentDeps, "clien
   };
 
   /**
-   * One message to the agent: JSON `{scope, text, file_ids, thread_id}`, or a form with `scope`,
-   * `text`, `thread_id` and `photos`, so words and photos arrive together.
+   * One message to the agent: JSON `{scope, text, file_ids, thread_id, client_id}`, or a form with
+   * `scope`, `text`, `thread_id`, `client_id` and `photos`, so words and photos arrive together.
+   * `client_id` makes sending safe to repeat: the same message again never runs twice (`runTurn`).
    */
   app.post("/agent/turns", turnLimit, async (c) => {
     if (!deps) return c.json({ detail: "The assistant isn't set up (no API key)." }, 503);
@@ -61,6 +63,7 @@ export function agentRoutes(deps: AgentDeps | null, base: Omit<AgentDeps, "clien
         scope: form.get("scope"),
         text: form.get("text") ?? "",
         thread_id: typeof threadId === "string" && threadId ? Number(threadId) : null,
+        client_id: form.get("client_id"),
       };
       for (const item of form.getAll("photos")) {
         if (item instanceof File && item.size) uploads.push(item);
@@ -77,8 +80,11 @@ export function agentRoutes(deps: AgentDeps | null, base: Omit<AgentDeps, "clien
       return c.json({ detail: "Photo too large" }, 413);
     }
     const fileIds = [...body.data.file_ids];
+    const clientId = body.data.client_id;
+    // A message that already arrived keeps the photos it came with.
+    const sent = clientId ? turnByClientId(db, user.id, clientId) : undefined;
     try {
-      for (const upload of uploads) {
+      for (const upload of sent ? [] : uploads) {
         const data = Buffer.from(await upload.arrayBuffer());
         fileIds.push((await saveImage(db, dataDir, { userId: user.id, data })).id);
       }
@@ -86,7 +92,7 @@ export function agentRoutes(deps: AgentDeps | null, base: Omit<AgentDeps, "clien
       if (err instanceof ImageError) return c.json({ detail: err.message }, 400);
       throw err;
     }
-    if (!body.data.text.trim() && !fileIds.length) {
+    if (!sent && !body.data.text.trim() && !fileIds.length) {
       return c.json({ detail: "Say something or attach a photo" }, 400);
     }
     c.header("X-Accel-Buffering", "no");
@@ -97,6 +103,7 @@ export function agentRoutes(deps: AgentDeps | null, base: Omit<AgentDeps, "clien
         text: body.data.text,
         fileIds,
         threadId: body.data.thread_id,
+        clientId,
       });
       // The turn runs to the end even if the browser goes away, so it is never left half done.
       for await (const event of events) {

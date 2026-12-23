@@ -9,7 +9,7 @@ import type { FastMCP } from "fastmcp";
 import { type Context, Hono } from "hono";
 import { getMimeType } from "hono/utils/mime";
 import { agentRoutes } from "./agent/routes.js";
-import { AGENT_DEFAULTS, type AgentClient, type AgentDefinition } from "./agent/runner.js";
+import { AGENT_DEFAULTS, type AgentClient, type AgentDefinition, endInterruptedTurns } from "./agent/runner.js";
 import { type AuditTable, installAuditTriggers } from "./audit.js";
 import { type AppEnv, createAuth, requireCsrfHeader } from "./auth.js";
 import { lastSnapshotAt, snapshot } from "./backup.js";
@@ -104,8 +104,9 @@ function staticFiles(root: string): Hono {
             : "public, max-age=3600",
       });
     }
-    // Any other page address is a client-side route of the web app.
-    if (path.extname(url) || !(c.req.header("accept") ?? "").includes("text/html")) return next();
+    // Any other page address is a client-side route of the web app. The home page is one whoever asks: a
+    // service worker caching the shell sends no "text/html", and a 404 there stops it from installing.
+    if (url !== "/" && (path.extname(url) || !(c.req.header("accept") ?? "").includes("text/html"))) return next();
     if (!fs.existsSync(index)) return c.json({ detail: "web app not built" }, 503);
     return c.body(new Uint8Array(fs.readFileSync(index)), 200, {
       "Content-Type": "text/html; charset=utf-8",
@@ -206,6 +207,7 @@ export function createApp(options: AppOptions): WarrenApp {
     jobs,
     push,
     async start() {
+      endInterruptedTurns(db);
       await options.onStart?.(ctx);
       mcp = await createMcp({
         db,

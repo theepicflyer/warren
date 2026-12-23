@@ -45,7 +45,7 @@ function setup() {
   const run = async (
     client: FakeClaude,
     text: string,
-    extra: { threadId?: number; fileIds?: number[]; config?: AgentConfig } = {},
+    extra: { threadId?: number; fileIds?: number[]; clientId?: string; config?: AgentConfig } = {},
   ) => {
     const events: AgentEvent[] = [];
     const deps = { db: app.db, dataDir: app.config.dataDir, agent, config: extra.config ?? HAIKU, client, appVersion: "1.2.3" };
@@ -225,6 +225,25 @@ test("undo reverses the whole turn once; ratings stay off the replayed messages"
   expect(rateTurn(app.db, user, end.turn.id, 1)).toMatchObject({ rating: 1, ratingNote: null });
   expect(JSON.stringify(turn(end.turn.id).messages)).toBe(before);
   expect(() => undoTurn(app.db, devUser(app.db, "Bob"), end.turn.id)).toThrow("No turn");
+});
+
+test("a message sent again never runs twice", async () => {
+  const { app, run } = setup();
+  const clientId = "0b9f1c1e-6a51-4a3c-9f0e-3f8f0a1f2b3c";
+  const claude = new FakeClaude([message([call("tu_1", "add_note", { body: "milk" })], "tool_use"), message([say("Added.")], "end_turn")]);
+  const [first, again, late] = await Promise.all([
+    run(claude, "add milk", { clientId }),
+    run(claude, "add milk", { clientId }),
+    new Promise((r) => setTimeout(r, 50)).then(() => run(claude, "add milk", { clientId })),
+  ]);
+  // While the first copy runs, the second only learns which turn it is; afterwards it gets the outcome.
+  expect(again).toEqual([first[0]]);
+  expect(late.map((e) => e.type)).toEqual(["turn", "done"]);
+  expect(done(late).turn).toEqual(done(first).turn);
+  expect(done(first).turn.client_id).toBe(clientId);
+  expect(claude.requests).toHaveLength(2);
+  expect(app.db.select().from(notes).all()).toHaveLength(1);
+  expect(app.db.select().from(schema.threads).all()).toHaveLength(1);
 });
 
 test("a turn left running for too long reads as an error", async () => {

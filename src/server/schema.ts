@@ -3,7 +3,7 @@
  * `users.id`; app-specific settings for a person live in an app table keyed by user id.
  */
 import { sql } from "drizzle-orm";
-import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const createdAt = () =>
   integer("created_at", { mode: "timestamp_ms" })
@@ -71,6 +71,8 @@ export const turns = sqliteTable(
     /** Why a turn ended "error", for audits. Never shown or replayed. */
     error: text("error"),
     appVersion: text("app_version"),
+    /** The id the client gave the message, so sending it again finds this turn instead of running it twice. */
+    clientId: text("client_id"),
     undoneAt: integer("undone_at", { mode: "timestamp_ms" }),
     /** Thumbs up (1) or down (-1). Feedback for us, never sent to the model. */
     rating: integer("rating"),
@@ -78,7 +80,7 @@ export const turns = sqliteTable(
     ratedAt: integer("rated_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
   },
-  (t) => [index("warren_turns_thread").on(t.threadId)],
+  (t) => [index("warren_turns_thread").on(t.threadId), uniqueIndex("warren_turns_client").on(t.clientId)],
 );
 
 /** A row the agent created, updated or deleted, kept so a whole turn can be undone. */

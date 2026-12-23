@@ -121,6 +121,7 @@ test("words and photos can be sent to the agent in one request", async () => {
   const form = new FormData();
   form.set("scope", "2026-03-03");
   form.set("text", "lunch");
+  form.set("client_id", "a-client-made-id-1");
   form.append("photos", await photo(300, 200));
   form.append("photos", await photo(200, 300));
   const events = (await (await post(form)).text()).split("\n").filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6)));
@@ -128,6 +129,11 @@ test("words and photos can be sent to the agent in one request", async () => {
   const sent = claude.requests[0]!.messages[0].content;
   expect(sent.map((b: { type: string }) => b.type)).toEqual(["text", "image", "text", "image", "text"]);
   expect(sent[1].source.media_type).toBe("image/jpeg");
+
+  // the same message again is the same turn, and its photos aren't stored twice
+  const again = (await (await post(form)).text()).split("\n").filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6)));
+  expect(again.at(-1)).toMatchObject({ type: "done", turn: events.at(-1).turn });
+  expect(app.db.select().from(schema.files).all()).toHaveLength(2);
 
   const many = new FormData();
   many.set("scope", "2026-03-03");
@@ -151,6 +157,9 @@ test("the built web app is served, with page addresses falling back to its shell
   const shell = await app.http.request("/day/2026-03-03", { headers: html });
   expect(await shell.text()).toBe("<html>shell</html>");
   expect(shell.headers.get("cache-control")).toBe("no-cache");
+
+  // the home page is served whoever asks, so a service worker can cache it (its requests accept anything)
+  expect(await (await app.http.request("/", { headers: { accept: "*/*" } })).text()).toBe("<html>shell</html>");
 
   const asset = await app.http.request("/_app/immutable/a.js");
   expect(asset.headers.get("content-type")).toContain("javascript");
