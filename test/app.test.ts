@@ -158,6 +158,9 @@ test("the built web app is served, with page addresses falling back to its shell
   expect(await shell.text()).toBe("<html>shell</html>");
   expect(shell.headers.get("cache-control")).toBe("no-cache");
 
+  // the home page is served whoever asks, so a service worker can cache it (its requests accept anything)
+  expect(await (await app.http.request("/", { headers: { accept: "*/*" } })).text()).toBe("<html>shell</html>");
+
   const asset = await app.http.request("/_app/immutable/a.js");
   expect(asset.headers.get("content-type")).toContain("javascript");
   expect(asset.headers.get("cache-control")).toContain("immutable");

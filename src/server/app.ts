@@ -104,8 +104,9 @@ function staticFiles(root: string): Hono {
             : "public, max-age=3600",
       });
     }
-    // Any other page address is a client-side route of the web app.
-    if (path.extname(url) || !(c.req.header("accept") ?? "").includes("text/html")) return next();
+    // Any other page address is a client-side route of the web app. The home page is one whoever asks: a
+    // service worker caching the shell sends no "text/html", and a 404 there stops it from installing.
+    if (url !== "/" && (path.extname(url) || !(c.req.header("accept") ?? "").includes("text/html"))) return next();
     if (!fs.existsSync(index)) return c.json({ detail: "web app not built" }, 503);
     return c.body(new Uint8Array(fs.readFileSync(index)), 200, {
       "Content-Type": "text/html; charset=utf-8",
